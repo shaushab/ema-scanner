@@ -49,7 +49,6 @@
   }
  },
  "sess_sent": [
-  "London|2026-11-24|close",
   "New York|2026-11-24|close",
   "Tokyo|2026-11-25|open",
   "London|2026-11-25|open",
@@ -78,16 +77,17 @@
   "Tokyo|2026-12-01|open",
   "London|2026-12-01|open",
   "Tokyo|2026-12-01|close",
-  "New York|2026-12-01|open"
+  "New York|2026-12-01|open",
+  "London|2026-12-01|close"
  ],
  "last": {
-  "BTCUSDT|15": 1796137200,
+  "BTCUSDT|15": 1796151600,
   "BTCUSDT|5": 1796117100,
   "BTCUSDT|1": 1796117460,
-  "XAUUSDT|15": 1796137200,
+  "XAUUSDT|15": 1796151600,
   "XAUUSDT|5": 1796117100,
   "XAUUSDT|1": 1796117460,
-  "ETHUSDT|15": 1796137200
+  "ETHUSDT|15": 1796151600
  },
  "choch_seen": {
   "BTCUSDT|5": 1796117100,
