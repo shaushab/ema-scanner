@@ -8,7 +8,10 @@ NTFY = os.environ.get("NTFY_TOPIC", "").strip()
 WA_PHONE = os.environ.get("WA_PHONE", "").strip()    # jaise +971501234567
 WA_APIKEY = os.environ.get("WA_APIKEY", "").strip()  # CallMeBot se mili key
 SYMBOLS = ["BTCUSDT", "XAUUSDT", "ETHUSDT"]
-TFS = {"15": 900}  # signals sirf 15m pe (MTVS strategy)
+TFS = {"5": 300, "15": 900, "60": 3600}  # EMA 9/50 cross: 5m, 15m, 1H (24 ghante)
+TF_LABEL = {"1": "1m", "5": "5m", "15": "15m", "60": "1H"}
+TF_BAR = {"1": "1m", "5": "5m", "15": "15m", "60": "1H"}
+X_FAST, X_SLOW = 9, 50  # EMA 9 / EMA 50 crossover
 # ---- MTVS strategy settings ----
 MACD_FAST, MACD_SLOW, MACD_SIG = 12, 26, 9
 VOL_MULT = 1.5        # signal candle volume >= 1.5 x pichle 20 ka average
@@ -44,10 +47,27 @@ OKX_IDS = {"BTCUSDT": "BTC-USDT-SWAP", "XAUUSDT": "XAU-USDT-SWAP", "ETHUSDT": "E
 CHOCH_SYMBOLS = ["BTCUSDT", "XAUUSDT", "ETHUSDT"]  # CHoCH alert in coins pe
 CHOCH_TFS = {"5": 300, "15": 900}
 
+def get_candles_all(sym, tf):
+    # closed candles + abhi chal rahi (live) candle
+    r = requests.get(
+        "https://www.okx.com/api/v5/market/candles",
+        params={"instId": OKX_IDS[sym], "bar": TF_BAR.get(str(tf), f"{tf}m"), "limit": 300},
+        timeout=15)
+    r.raise_for_status()
+    j = r.json()
+    if j.get("code") != "0":
+        raise Exception("OKX: " + str(j.get("msg")))
+    rows = j["data"][::-1]
+    out = [{"t": int(x[0]) // 1000, "o": float(x[1]), "h": float(x[2]), "l": float(x[3]),
+            "c": float(x[4]), "v": float(x[5]), "closed": x[8] == "1"} for x in rows]
+    closed = [x for x in out if x["closed"]]
+    live = out[-1] if out and not out[-1]["closed"] else None
+    return closed, live
+
 def get_candles(sym, tf, sec):
     r = requests.get(
         "https://www.okx.com/api/v5/market/candles",
-        params={"instId": OKX_IDS[sym], "bar": tf + "m", "limit": 300},
+        params={"instId": OKX_IDS[sym], "bar": TF_BAR.get(str(tf), f"{tf}m"), "limit": 300},
         timeout=15)
     r.raise_for_status()
     j = r.json()
@@ -360,11 +380,13 @@ def make_mtvs_chart(d):
         a.grid(color="#16301f", linewidth=0.5)
     axp.set_xlim(-1, RX)
     cl = [x["c"] for x in full]
-    e50, e200 = ema(cl, 50)[off:], ema(cl, 200)[off:]
-    ys = [x["h"] for x in c] + [x["l"] for x in c] + [p for p, _, _ in levels] + list(e50)
+    emas_ = d.get("emas") or [(50, "#4f8dff", "EMA 50"), (200, "#ffd400", "EMA 200")]
+    elines = [(ema(cl, per)[off:], col, lab) for per, col, lab in emas_]
+    ys = [x["h"] for x in c] + [x["l"] for x in c] + [p for p, _, _ in levels] + list(elines[0][0])
     lo_y, hi_y = min(ys), max(ys)
-    if min(e200) > lo_y - (hi_y - lo_y) * 0.5 and max(e200) < hi_y + (hi_y - lo_y) * 0.5:
-        lo_y, hi_y = min(lo_y, min(e200)), max(hi_y, max(e200))
+    for ev_, _, _ in elines[1:]:
+        if min(ev_) > lo_y - (hi_y - lo_y) * 0.5 and max(ev_) < hi_y + (hi_y - lo_y) * 0.5:
+            lo_y, hi_y = min(lo_y, min(ev_)), max(hi_y, max(ev_))
     pad = (hi_y - lo_y) * 0.08 or 1
     axp.set_ylim(lo_y - pad, hi_y + pad)
     for i, x in enumerate(c):
@@ -373,8 +395,17 @@ def make_mtvs_chart(d):
         lo, hi = sorted((x["o"], x["c"]))
         axp.add_patch(Rectangle((i - 0.33, lo), 0.66, max(hi - lo, (hi_y - lo_y) * 0.002),
                                 facecolor=col, edgecolor="#1a1a1a", linewidth=0.5, zorder=4))
-    axp.plot(range(n), e50, color="#4f8dff", lw=1.5, label="EMA 50", zorder=2)
-    axp.plot(range(n), e200, color="#ffd400", lw=1.5, label="EMA 200", zorder=2)
+    for ev_, col_, lab_ in elines:
+        axp.plot(range(n), ev_, color=col_, lw=1.6, label=lab_, zorder=2)
+    if len(elines) >= 2:  # EMA cross points
+        a_, b_ = elines[0][0], elines[1][0]
+        for i in range(1, n):
+            if (a_[i - 1] <= b_[i - 1]) != (a_[i] <= b_[i]):
+                upx = a_[i] > b_[i]
+                axp.scatter([i], [a_[i]], s=120, color=G_UP if upx else G_DN, edgecolor="white", lw=1.5, zorder=9)
+                axp.annotate("BUY ▲" if upx else "SELL ▼", (i, a_[i]), xytext=(0, 14 if upx else -18),
+                             textcoords="offset points", color=G_UP if upx else G_DN, fontsize=8,
+                             ha="center", fontweight="bold", zorder=9)
     # levels with arrows
     names = {"ENTRY": "Entry", "SL": "Stop Loss", "TP1": "TP1", "TP2": "TP2", "TP3": "TP3",
              "EXIT": "Exit"}
@@ -448,7 +479,8 @@ def make_mtvs_chart(d):
         elif "London" in a_ or "New York" in a_:
             axp.axvspan(i - 0.5, i + 0.5, color="#4f8dff", alpha=0.04, lw=0, zorder=0)
     fig.text(0.04, 0.935, d.get("title", ""), color="white", fontsize=17, fontweight="bold")
-    fig.text(0.04, 0.905, "MACD · Trend · Volume · Session  |  shade: blue = London/NY, yellow = overlap  |  Dubai time",
+    fig.text(0.04, 0.905, (d.get("subtitle") or "EMA crossover · Volume · MACD · Sessions") +
+             "  |  shade: blue = London/NY, yellow = overlap  |  Dubai time",
              color="#9fb5a8", fontsize=9)
     if action:
         atxt, acol = action
@@ -1244,12 +1276,17 @@ def summary_text(day, stats):
 def check_day(st):
     today = datetime.now(DXB).strftime("%Y-%m-%d")
     if today != st["day"]:
-        p = paper(st)
-        dh = [x for x in p["hist"] if x["day"] == st["day"]]
-        dp = sum(x["pnl"] for x in dh)
-        extra = (f"\n\n📒 Paper trading: {len(dh)} trades, {money(dp)} today"
-                 f"\nBalance: ${p['bal']:,.2f} ({(p['bal'] - p['start']) / p['start'] * 100:+.2f}% total)")
-        send(summary_text(st["day"], st["stats"]) + extra, wa=True, tg={"sticker": "brand"})
+        lines = [f"📅 Daily Summary {st['day']} · EMA {X_FAST}/{X_SLOW} crosses"]
+        tot = 0
+        for k in sorted(st["stats"]):
+            n_ = st["stats"][k].get("signals", 0)
+            tot += n_
+            lines.append(f"{k}: {n_} crosses")
+        if not tot:
+            lines.append("No crosses today.")
+        else:
+            lines.append(f"\nTotal: {tot} crosses")
+        send("\n".join(lines), wa=True, tg={"sticker": "brand"})
         st["day"], st["stats"] = today, {}
         save_state(st)
 
@@ -1260,16 +1297,16 @@ def track(st, sym, c1):
         if t["sym"] != sym:
             keep.append(t)
             continue
-        key = f"{sym} {t['tf']}m"
-        head = f"{sym} ({t['tf']}m) {t['side']} @ {t['entry']:.2f}"
+        key = f"{sym} {tfl(t['tf'])}"
+        head = f"{sym} ({tfl(t['tf'])}) {t['side']} @ {t['entry']:.2f}"
 
         def tgm(icon, title, extra_line, action, acol, sticker=None):
             lv = [(t["entry"], "ENTRY", "#5e6673"), (t["sl"], "SL", "#f6465d")] + \
                  [(p, f"TP{i + 1}", "#0a9e66") for i, p in enumerate(t["tps"])]
-            ch = mtvs_chart(c1, f"{sym} · 1m · {title}", lv, (action, acol), n=60)
+            ch = x_chart(c1, f"{sym} · 1m · {title}", lv, (action, acol), n=60)
             return {"html": (f"{icon} <b>{title}</b>\n━━━━━━━━━━━━━━\n"
                              f"▶️ <b>NEXT ACTION: {html.escape(action)}</b>\n━━━━━━━━━━━━━━\n"
-                             f"🪙 <b>{sym}</b>  <i>({t['tf']}m)</i>  ·  {t['side']}\n"
+                             f"🪙 <b>{sym}</b>  <i>({tfl(t['tf'])})</i>  ·  {t['side']}\n"
                              f"🎯 Entry: <code>{t['entry']:.2f}</code>\n{extra_line}" + FOOT),
                     "chart": ch, "sticker": sticker}
         buy = t["side"] == "BUY"
@@ -1402,7 +1439,7 @@ def session_alerts(st):
                      f"Time: {dxb(cl)} (Dubai){nx}")
     st["sess_sent"] = sent[-30:]
 
-CATCHUP = {"15": 4, "5": 6, "1": 0}  # restart ke gap me chhuti candles (15m: 2 ghante tak)
+CATCHUP = {"5": 6, "15": 4, "60": 2, "1": 0}  # restart ke gap me chhuti candles (15m: 2 ghante tak)
 
 def choch_check(st, sym, tf, sec, c):
     # naya CHoCH (Change of Character) aaya to alert
@@ -2035,7 +2072,7 @@ def cmd_session(args):
     return {"html": tg_plain(sessions_text())}
 
 def cmd_status(args):
-    return {"html": mtvs_status() + FOOT}
+    return {"html": x_status() + FOOT}
 
 _STATE_REF = {}
 
@@ -2046,7 +2083,7 @@ def cmd_trades(args):
         return {"html": "<b>📂 Open Trades</b>\nNo open trades right now." + FOOT}
     h = "<b>📂 Open trades</b>\n━━━━━━━━━━━━━━\n"
     for t in tr[-10:]:
-        h += (f"{'🟢' if t['side'] == 'BUY' else '🔴'} {t['sym']} ({t['tf']}m) {t['side']} "
+        h += (f"{'🟢' if t['side'] == 'BUY' else '🔴'} {t['sym']} ({tfl(t['tf'])}) {t['side']} "
               f"@ <code>{t['entry']:.2f}</code> | SL <code>{t['sl']:.2f}</code> | "
               f"{'TP' + str(t['hit']) + ' hit' if t['hit'] else ('active' if t['filled'] else 'limit wait')}\n")
     return {"html": h.rstrip() + FOOT}
@@ -2058,12 +2095,11 @@ def cmd_stats(args):
 def cmd_help(args):
     h = ("<b>🤖 Shaushab Bot Commands</b>\n━━━━━━━━━━━━━━\n"
          "<i>Symbol: btc / gold / eth · Timeframe: 1m 5m 15m 1h 4h 1d</i>\n"
-         "<i>Example: /mtvs gold · /fvg gold 1h · /smc btc 4h</i>\n"
-         "\n<b>MTVS strategy</b>\n"
-         "🧪 /mtvs — MACD / Trend / Volume / Session check (4/4 = setup)\n"
-         "📒 /paper — paper trading balance + results\n"
-         "♻️ /paperreset — paper account back to $1,000\n"
-         "🟢 /status — MTVS status for BTC, Gold, ETH\n"
+         "<i>Example: /cross gold 1h · /fvg gold 1h · /smc btc 4h</i>\n"
+         "\n<b>EMA 9/50 strategy</b> (5m · 15m · 1H · 24 hours)\n"
+         "📈 /cross — EMA 9/50 status + chart (e.g. /cross gold 1h)\n"
+         "🟢 /status — EMA 9/50 on 5m, 15m, 1H for BTC, Gold, ETH\n"
+
          "\n<b>Analysis tools</b>\n"
          "🧠 /smc — full SMC report + chart\n"
          "🕳 /fvg — Fair Value Gaps\n"
@@ -2359,15 +2395,160 @@ def cmd_paperreset(args):
     st["paper"] = {"start": PAPER_START, "bal": PAPER_START, "hist": []}
     return {"html": f"<b>📒 Paper account reset</b>\nBalance: ${PAPER_START:,.2f}" + FOOT}
 
+# ================= EMA 9 / EMA 50 CROSSOVER STRATEGY (5m, 15m, 1H · 24 hours) =================
+def tfl(tf):
+    return TF_LABEL.get(str(tf), f"{tf}m")
+
+def session_label(when=None):
+    act = active_sessions(when)
+    if "London" in act and "New York" in act:
+        return "🔥 London + New York overlap (high volume)", True
+    if act:
+        return " + ".join(f"{SESS_FLAG[a]} {a}" for a in act), False
+    return "🌙 No major session (low volume, be careful)", False
+
+def x_chart(c, title, levels=(), action=None, n=70):
+    d = mtvs_chart(c, title, levels, action, n)
+    d["emas"] = [(X_FAST, "#ff4fa3", f"EMA {X_FAST}"), (X_SLOW, "#4f8dff", f"EMA {X_SLOW}"),
+                 (200, "#ffd400", "EMA 200")]  # EMA 200 sirf line (koi crossover signal nahi)
+    return d
+
+def x_alert(st, sym, tf, sec, c, up, live, late=False):
+    side = "BUY" if up else "SELL"
+    cl = [x["c"] for x in c]
+    ef, es = ema(cl, X_FAST), ema(cl, X_SLOW)
+    px = cl[-1]
+    label = tfl(tf)
+    e200v = ema(cl, 200)[-1]
+    now_ = datetime.now(timezone.utc) if live else datetime.fromtimestamp(c[-1]["t"] + sec, timezone.utc)
+    sess, overlap = session_label(now_)
+    t_txt = now_.astimezone(DXB).strftime("%I:%M:%S %p" if live else "%I:%M %p").lstrip("0")
+    with200 = (px > e200v) == up
+    note = ("WITH THE EMA 200 TREND" if with200 else "AGAINST THE EMA 200 TREND - BE CAREFUL")
+    act = (f"EMA {X_FAST} CROSSED {'ABOVE' if up else 'BELOW'} EMA {X_SLOW} - "
+           f"{'BULLISH' if up else 'BEARISH'} MOMENTUM - {note}")
+    h = (f"{'🟢' if up else '🔴'} <b>{'BULLISH' if up else 'BEARISH'} CROSS · {sym}</b>  <i>({label})</i>"
+         f"{'  ⚡ LIVE' if live else ''}{'  🔥' if overlap else ''}\n"
+         f"━━━━━━━━━━━━━━\n▶️ <b>{act}</b>\n━━━━━━━━━━━━━━\n"
+         f"📈 EMA {X_FAST}: <code>{ef[-1]:.2f}</code>\n"
+         f"📉 EMA {X_SLOW}: <code>{es[-1]:.2f}</code>\n"
+         f"🟡 EMA 200: <code>{e200v:.2f}</code> · price {'ABOVE ⬆️' if px > e200v else 'BELOW ⬇️'}"
+         f" ({(px - e200v) / e200v * 100:+.2f}%)\n"
+         f"💰 Price: <code>{px:.2f}</code>\n"
+         f"━━━━━━━━━━━━━━\n🕒 <b>Session:</b> {sess}\n"
+         + (f"🕰 Crossed at: {t_txt} (Dubai) · <i>candle still open, can change before close</i>"
+            if live else f"🕰 Candle closed: {t_txt} (Dubai)"))
+    if late:
+        h += "\n⏰ <i>Late alert: candle closed during bot restart</i>"
+    ch = x_chart(c, f"{sym} · {label} · EMA {X_FAST}/{X_SLOW} {'BULLISH' if up else 'BEARISH'} CROSS"
+                 + (" · LIVE" if live else ""), (), (act, "#0ecb81" if up else "#e5484d"))
+    send(f"{'🟢' if up else '🔴'} {'BULLISH' if up else 'BEARISH'} CROSS {sym} ({label}){' LIVE' if live else ''}: "
+         f"EMA {X_FAST} crossed {'above' if up else 'below'} EMA {X_SLOW} at {px:.2f}\n"
+         f"EMA 200: price {'above' if px > e200v else 'below'} · Session: {sess}", wa=True,
+         tg={"html": h + FOOT, "chart": ch, "sticker": "rocket" if str(tf) == "60" else None})
+    bump(st, f"{sym} {label}", "signals")
+
+def live_x(st, sym, tf, sec, c, lv):
+    # candle chalte hue (close se pehle) EMA 9 / 50 cross hote hi alert
+    if not lv or len(c) < X_SLOW + 5:
+        return
+    cc = c + [lv]
+    cl = [x["c"] for x in cc]
+    ef, es = ema(cl, X_FAST), ema(cl, X_SLOW)
+    up = ef[-2] <= es[-2] and ef[-1] > es[-1]
+    dn = ef[-2] >= es[-2] and ef[-1] < es[-1]
+    if not (up or dn):
+        return
+    sent = st.setdefault("xlive", {})
+    key = f"{sym}|{tf}"
+    side = "BUY" if up else "SELL"
+    if sent.get(key) == [lv["t"], side]:
+        return  # is candle pe ye alert ja chuka
+    sent[key] = [lv["t"], side]
+    x_alert(st, sym, tf, sec, cc, up, live=True)
+
+def process_x(st, sym, tf, sec, c, late=False):
+    # candle close: live alert confirm hua ya cancel? live alert nahi gaya tha to ab bhejo
+    cl = [x["c"] for x in c]
+    ef, es = ema(cl, X_FAST), ema(cl, X_SLOW)
+    up = ef[-2] <= es[-2] and ef[-1] > es[-1]
+    dn = ef[-2] >= es[-2] and ef[-1] < es[-1]
+    key = f"{sym}|{tf}"
+    pend = st.setdefault("xlive", {}).get(key)
+    label = tfl(tf)
+    if pend and pend[0] == c[-1]["t"]:
+        ok = (pend[1] == "BUY" and up) or (pend[1] == "SELL" and dn)
+        if not ok:
+            send(f"❌ CROSS CANCELLED {sym} ({label}): candle closed without the "
+                 f"{'bullish' if pend[1] == 'BUY' else 'bearish'} cross",
+                 tg={"html": (f"❌ <b>CROSS CANCELLED · {sym}</b>  <i>({label})</i>\n━━━━━━━━━━━━━━\n"
+                              f"The live {'bullish' if pend[1] == 'BUY' else 'bearish'} EMA {X_FAST}/{X_SLOW} "
+                              f"cross did not hold - candle closed with EMA {X_FAST} "
+                              f"{'above' if ef[-1] > es[-1] else 'below'} EMA {X_SLOW}.\n"
+                              f"▶️ <b>IGNORE THE EARLIER ALERT</b>" + FOOT)})
+        return
+    if up or dn:
+        x_alert(st, sym, tf, sec, c, up, live=False, late=late)
+
+def x_status():
+    lines = [f"<b>📊 EMA {X_FAST}/{X_SLOW} Status</b> (5m · 15m · 1H)"]
+    for sym in SYMBOLS:
+        lines.append(f"\n🪙 <b>{sym}</b>")
+        for tf, sec in TFS.items():
+            try:
+                c = get_candles(sym, tf, sec)
+                cl = [x["c"] for x in c]
+                ef, es = ema(cl, X_FAST), ema(cl, X_SLOW)
+                last = None
+                for i in range(len(c) - 1, 60, -1):
+                    if (ef[i - 1] <= es[i - 1]) != (ef[i] <= es[i]):
+                        last = (i, ef[i] > es[i])
+                        break
+                pos = "🟢 above" if ef[-1] > es[-1] else "🔴 below"
+                txt = f"  <b>{tfl(tf)}</b>: EMA {X_FAST} {pos} EMA {X_SLOW}"
+                if last:
+                    ts = datetime.fromtimestamp(c[last[0]]["t"] + sec, DXB).strftime("%d %b %I:%M %p")
+                    txt += f" · last cross {'BUY' if last[1] else 'SELL'} {ts}"
+                gap = (ef[-1] - es[-1]) / es[-1] * 100
+                e2 = ema(cl, 200)[-1]
+                txt += f" · gap {gap:+.2f}% · price {'above' if cl[-1] > e2 else 'below'} EMA 200"
+                lines.append(txt)
+            except Exception as ex:
+                lines.append(f"  {tfl(tf)}: error {html.escape(str(ex))}")
+    return "\n".join(lines)
+
+def cmd_x(args):
+    sym, tf = parse_args(args, d_tf="15m")
+    tf_key = {"5m": "5", "15m": "15", "1h": "60"}.get(tf, "15")
+    c = get_candles(sym, tf_key, TF_SEC.get(tf, 900))
+    cl = [x["c"] for x in c]
+    ef, es = ema(cl, X_FAST), ema(cl, X_SLOW)
+    above = ef[-1] > es[-1]
+    conv = abs(ef[-1] - es[-1]) < abs(ef[-6] - es[-6])
+    act = (f"TREND {'UP' if above else 'DOWN'} - "
+           + ("LINES COMING CLOSER, CROSS MAY COME SOON - WATCH" if conv else
+              f"HOLD {'BUYS' if above else 'SELLS'}, WAIT FOR NEXT CROSS"))
+    sess, _ = session_label()
+    h = (f"<b>📈 EMA {X_FAST}/{X_SLOW} · {sym}</b>  <i>({tfl(tf_key)})</i>\n━━━━━━━━━━━━━━\n"
+         f"▶️ <b>NEXT ACTION: {act}</b>\n━━━━━━━━━━━━━━\n"
+         f"EMA {X_FAST}: <code>{ef[-1]:.2f}</code>\nEMA {X_SLOW}: <code>{es[-1]:.2f}</code>\n"
+         f"EMA 200: <code>{ema(cl, 200)[-1]:.2f}</code> (price {'above' if cl[-1] > ema(cl, 200)[-1] else 'below'})\n"
+         f"Price: <code>{cl[-1]:.2f}</code>\n🕒 Session: {sess}")
+    return {"html": h + FOOT, "static": True,
+            "chart": x_chart(c, f"{sym} · {tfl(tf_key)} · EMA {X_FAST}/{X_SLOW}", (),
+                             (act, "#0ecb81" if above else "#e5484d"))}
+
 COMMANDS = {"smc": cmd_smc, "fvg": cmd_fvg, "ob": cmd_ob, "bos": cmd_bos, "choch": cmd_bos,
             "structure": cmd_bos, "liq": cmd_liq, "liquidity": cmd_liq, "pd": cmd_pd,
             "premium": cmd_pd, "discount": cmd_pd, "trend": cmd_trend, "ema": cmd_ema,
             "chart": cmd_chart, "price": cmd_price, "session": cmd_session,
             "trades": cmd_trades, "stats": cmd_stats, "status": cmd_status,
-            "mtvs": cmd_mtvs, "check": cmd_mtvs, "paper": cmd_paper, "paperreset": cmd_paperreset,
+            "x": cmd_x, "cross": cmd_x, "mtvs": cmd_mtvs,
+            "paper": cmd_paper, "paperreset": cmd_paperreset,
             "help": cmd_help, "start": cmd_help}
 
-MENU = [("mtvs", "MTVS check: MACD/Trend/Volume/Session"), ("paper", "Paper trading account"),
+MENU = [("cross", "EMA 9/50 status + chart"), ("status", "EMA 9/50 on 5m/15m/1H"),
+
         ("smc", "SMC full report"), ("fvg", "Fair Value Gaps"), ("ob", "Order Blocks"),
         ("bos", "BOS / CHoCH"), ("liq", "Liquidity levels"), ("pd", "Premium / Discount"),
         ("trend", "Multi-timeframe trend"), ("ema", "EMA cross report"), ("chart", "Live chart"),
@@ -2431,19 +2612,18 @@ def main():
     st = load_state()
     _STATE_REF["st"] = st
     paper(st)
-    st["trades"] = [t for t in st["trades"] if "qty" in t]  # purani strategy ke trades hatao
+    st["trades"] = []  # ab koi trade track nahi hota (sirf cross alerts)
     threading.Thread(target=_cmd_worker, daemon=True).start()  # /commands
     last = st.setdefault("last", {})  # "SYM|tf" -> aakhri check ki hui candle ka time
     try:
-        stat = mtvs_status()
+        stat = x_status()
     except Exception as ex:
         stat = f"status error: {ex}"
     p = paper(st)
-    send("✅ Crypto bot is ONLINE · MTVS strategy\nMACD + Trend + Volume + Session · 15m entry · 1H trend\n"
-         "BTC · Gold · ETH",
-         tg={"html": ("<b>✅ Shaushab Bot ONLINE · MTVS Strategy</b>\n"
-                      "MACD + Trend + Volume + Session\n15m entry · 1H trend · BTC · Gold · ETH\n"
-                      f"📒 Paper balance: ${p['bal']:,.2f}\n━━━━━━━━━━━━━━\n" + stat + "\n━━━━━━━━━━━━━━\n"
+    send(f"✅ Crypto bot is ONLINE · EMA {X_FAST}/{X_SLOW} crossover · 5m, 15m, 1H · 24 hours\nBTC · Gold · ETH",
+         tg={"html": (f"<b>✅ Shaushab Bot ONLINE · EMA {X_FAST}/{X_SLOW} Crossover</b>\n"
+                      "5m · 15m · 1H · 24 hours · BTC · Gold · ETH\n"
+                      "━━━━━━━━━━━━━━\n" + stat + "\n━━━━━━━━━━━━━━\n"
                       + html.escape(sessions_text())
                       + ("\n\nWhatsApp: ON" if WA_PHONE and WA_APIKEY else "\n\nWhatsApp: OFF")
                       + FOOT), "sticker": "brand"})
@@ -2463,23 +2643,26 @@ def main():
             except Exception as ex:
                 print(sym, "track error:", ex, flush=True)
             for tf, sec in TFS.items():
+                c, lv = None, None
                 try:
-                    c = get_candles(sym, tf, sec)
-                    if not c:
-                        continue
+                    c, lv = get_candles_all(sym, tf)
                     key = f"{sym}|{tf}"
                     prev = last.get(key, 0)
-                    if c[-1]["t"] <= prev:
-                        continue
-                    new_idx = [i for i in range(len(c)) if c[i]["t"] > prev]
-                    if prev == 0:
-                        new_idx = new_idx[-1:]  # pehli baar: sirf latest
-                    new_idx = new_idx[-(CATCHUP[tf] + 1):]
-                    for i in new_idx:
-                        process_mtvs(st, sym, sec, c[:i + 1], late=(i != len(c) - 1))
-                    last[key] = c[-1]["t"]
+                    if c and c[-1]["t"] > prev:  # nayi closed candle
+                        new_idx = [i for i in range(len(c)) if c[i]["t"] > prev]
+                        if prev == 0:
+                            new_idx = new_idx[-1:]  # pehli baar: sirf latest
+                        new_idx = new_idx[-(CATCHUP[tf] + 1):]
+                        for i in new_idx:
+                            process_x(st, sym, tf, sec, c[:i + 1], late=(i != len(c) - 1))
+                        last[key] = c[-1]["t"]
                 except Exception as ex:
                     print(sym, tf, "error:", ex, flush=True)
+                try:
+                    if c:
+                        live_x(st, sym, tf, sec, c, lv)  # candle chalte hue cross
+                except Exception as ex:
+                    print(sym, tf, "live error:", ex, flush=True)
         if time.time() - last_save > 60:
             save_state(st)
             last_save = time.time()
