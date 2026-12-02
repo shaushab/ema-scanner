@@ -3,7 +3,7 @@
  "day": "2026-12-02",
  "stats": {
   "BTCUSDT 15m": {
-   "signals": 1,
+   "signals": 5,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -21,7 +21,7 @@
    "cancel": 0
   },
   "ETHUSDT 1H": {
-   "signals": 1,
+   "signals": 4,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -30,7 +30,7 @@
    "cancel": 0
   },
   "BTCUSDT 1H": {
-   "signals": 1,
+   "signals": 2,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -39,7 +39,7 @@
    "cancel": 0
   },
   "BTCUSDT 5m": {
-   "signals": 4,
+   "signals": 7,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -48,7 +48,7 @@
    "cancel": 0
   },
   "ETHUSDT 5m": {
-   "signals": 4,
+   "signals": 9,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -64,11 +64,18 @@
    "tp3": 0,
    "sl": 0,
    "cancel": 0
+  },
+  "ETHUSDT 15m": {
+   "signals": 4,
+   "filled": 0,
+   "tp1": 0,
+   "tp2": 0,
+   "tp3": 0,
+   "sl": 0,
+   "cancel": 0
   }
  },
  "sess_sent": [
-  "London|2026-11-25|open",
-  "Tokyo|2026-11-25|close",
   "New York|2026-11-25|open",
   "London|2026-11-25|close",
   "New York|2026-11-25|close",
@@ -96,20 +103,22 @@
   "New York|2026-12-01|open",
   "London|2026-12-01|close",
   "New York|2026-12-01|close",
-  "Tokyo|2026-12-02|open"
+  "Tokyo|2026-12-02|open",
+  "London|2026-12-02|open",
+  "Tokyo|2026-12-02|close"
  ],
  "last": {
-  "BTCUSDT|15": 1796193000,
-  "BTCUSDT|5": 1796193600,
+  "BTCUSDT|15": 1796213700,
+  "BTCUSDT|5": 1796214300,
   "BTCUSDT|1": 1796117460,
-  "XAUUSDT|15": 1796193000,
-  "XAUUSDT|5": 1796193600,
+  "XAUUSDT|15": 1796213700,
+  "XAUUSDT|5": 1796214300,
   "XAUUSDT|1": 1796117460,
-  "ETHUSDT|15": 1796193000,
-  "BTCUSDT|60": 1796187600,
-  "XAUUSDT|60": 1796187600,
-  "ETHUSDT|5": 1796193600,
-  "ETHUSDT|60": 1796187600
+  "ETHUSDT|15": 1796213700,
+  "BTCUSDT|60": 1796209200,
+  "XAUUSDT|60": 1796209200,
+  "ETHUSDT|5": 1796214300,
+  "ETHUSDT|60": 1796209200
  },
  "choch_seen": {
   "BTCUSDT|5": 1796117100,
@@ -126,31 +135,35 @@
  },
  "xlive": {
   "ETHUSDT|5": [
-   1796193900,
-   "SELL"
+   1796211000,
+   "BUY"
   ],
   "BTCUSDT|5": [
-   1796191800,
-   "SELL"
+   1796211900,
+   "BUY"
   ],
   "XAUUSDT|5": [
    1796184600,
    "BUY"
   ],
   "BTCUSDT|15": [
-   1796155200,
+   1796202900,
    "SELL"
   ],
   "ETHUSDT|60": [
-   1796173200,
-   "SELL"
+   1796212800,
+   "BUY"
   ],
   "BTCUSDT|60": [
-   1796176800,
-   "SELL"
+   1796198400,
+   "BUY"
   ],
   "XAUUSDT|15": [
    1796193000,
+   "BUY"
+  ],
+  "ETHUSDT|15": [
+   1796211900,
    "BUY"
   ]
  }
