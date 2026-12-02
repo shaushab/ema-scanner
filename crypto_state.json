@@ -1,47 +1,29 @@
 {
  "trades": [],
- "day": "2026-12-01",
+ "day": "2026-12-02",
  "stats": {
-  "XAUUSDT 1m": {
-   "signals": 7,
-   "filled": 7,
-   "tp1": 6,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 4,
-   "cancel": 0
-  },
-  "BTCUSDT 1m": {
-   "signals": 3,
-   "filled": 3,
-   "tp1": 2,
-   "tp2": 1,
-   "tp3": 0,
-   "sl": 2,
-   "cancel": 0
-  },
   "BTCUSDT 15m": {
-   "signals": 2,
-   "filled": 2,
-   "tp1": 1,
+   "signals": 1,
+   "filled": 0,
+   "tp1": 0,
    "tp2": 0,
    "tp3": 0,
    "sl": 0,
    "cancel": 0
   },
-  "BTCUSDT 5m": {
+  "XAUUSDT 5m": {
    "signals": 1,
-   "filled": 1,
+   "filled": 0,
    "tp1": 0,
    "tp2": 0,
    "tp3": 0,
-   "sl": 1,
+   "sl": 0,
    "cancel": 0
   },
-  "XAUUSDT 15m": {
+  "ETHUSDT 1H": {
    "signals": 1,
-   "filled": 1,
-   "tp1": 1,
+   "filled": 0,
+   "tp1": 0,
    "tp2": 0,
    "tp3": 0,
    "sl": 0,
@@ -49,8 +31,6 @@
   }
  },
  "sess_sent": [
-  "New York|2026-11-24|close",
-  "Tokyo|2026-11-25|open",
   "London|2026-11-25|open",
   "Tokyo|2026-11-25|close",
   "New York|2026-11-25|open",
@@ -78,16 +58,22 @@
   "London|2026-12-01|open",
   "Tokyo|2026-12-01|close",
   "New York|2026-12-01|open",
-  "London|2026-12-01|close"
+  "London|2026-12-01|close",
+  "New York|2026-12-01|close",
+  "Tokyo|2026-12-02|open"
  ],
  "last": {
-  "BTCUSDT|15": 1796151600,
-  "BTCUSDT|5": 1796117100,
+  "BTCUSDT|15": 1796172300,
+  "BTCUSDT|5": 1796172900,
   "BTCUSDT|1": 1796117460,
-  "XAUUSDT|15": 1796151600,
-  "XAUUSDT|5": 1796117100,
+  "XAUUSDT|15": 1796172300,
+  "XAUUSDT|5": 1796172900,
   "XAUUSDT|1": 1796117460,
-  "ETHUSDT|15": 1796151600
+  "ETHUSDT|15": 1796172300,
+  "BTCUSDT|60": 1796169600,
+  "XAUUSDT|60": 1796169600,
+  "ETHUSDT|5": 1796172900,
+  "ETHUSDT|60": 1796169600
  },
  "choch_seen": {
   "BTCUSDT|5": 1796117100,
@@ -101,5 +87,27 @@
   "start": 1000.0,
   "bal": 1000.0,
   "hist": []
+ },
+ "xlive": {
+  "ETHUSDT|5": [
+   1796154600,
+   "SELL"
+  ],
+  "BTCUSDT|5": [
+   1796154900,
+   "SELL"
+  ],
+  "XAUUSDT|5": [
+   1796159100,
+   "SELL"
+  ],
+  "BTCUSDT|15": [
+   1796155200,
+   "SELL"
+  ],
+  "ETHUSDT|60": [
+   1796173200,
+   "SELL"
+  ]
  }
 }
