@@ -1276,7 +1276,7 @@ def summary_text(day, stats):
 def check_day(st):
     today = datetime.now(DXB).strftime("%Y-%m-%d")
     if today != st["day"]:
-        lines = [f"📅 Daily Summary {st['day']} · EMA {X_FAST}/{X_SLOW} crosses"]
+        lines = [f"📅 Daily Summary {st['day']} · EMA {X_FAST}/{X_SLOW} + MACD crosses"]
         tot = 0
         for k in sorted(st["stats"]):
             n_ = st["stats"][k].get("signals", 0)
@@ -2490,6 +2490,90 @@ def process_x(st, sym, tf, sec, c, late=False):
     if up or dn:
         x_alert(st, sym, tf, sec, c, up, live=False, late=late)
 
+# ---------------- MACD (12, 26, 9) crossover ----------------
+MACD_ALERTS = True
+
+def m_cross(cl):
+    m, sg, h = macd(cl, MACD_FAST, MACD_SLOW, MACD_SIG)
+    up = m[-2] <= sg[-2] and m[-1] > sg[-1]
+    dn = m[-2] >= sg[-2] and m[-1] < sg[-1]
+    return up, dn, m, sg, h
+
+def m_alert(st, sym, tf, sec, c, up, live, late=False):
+    cl = [x["c"] for x in c]
+    _, _, m, sg, h = m_cross(cl)
+    ef, es, e200v = ema(cl, X_FAST)[-1], ema(cl, X_SLOW)[-1], ema(cl, 200)[-1]
+    px = cl[-1]
+    label = tfl(tf)
+    now_ = datetime.now(timezone.utc) if live else datetime.fromtimestamp(c[-1]["t"] + sec, timezone.utc)
+    sess, overlap = session_label(now_)
+    t_txt = now_.astimezone(DXB).strftime("%I:%M:%S %p" if live else "%I:%M %p").lstrip("0")
+    zero = "ABOVE" if m[-1] > 0 else "BELOW"
+    strong = (up and m[-1] < 0) or (not up and m[-1] > 0)  # zero line ke ulti side se cross = early reversal
+    ema_ok = (ef > es) == up
+    with200 = (px > e200v) == up
+    word = "BULLISH" if up else "BEARISH"
+    note = ("EMA 9/50 AGREES" if ema_ok else "EMA 9/50 NOT YET CONFIRMED") + " - " + \
+           ("WITH THE EMA 200 TREND" if with200 else "AGAINST THE EMA 200 TREND - BE CAREFUL")
+    act = f"MACD CROSSED {'ABOVE' if up else 'BELOW'} SIGNAL - {word} MOMENTUM - {note}"
+    hd = (f"{'🟢' if up else '🔴'} <b>MACD {word} CROSS · {sym}</b>  <i>({label})</i>"
+          f"{'  ⚡ LIVE' if live else ''}{'  🔥' if overlap else ''}\n"
+          f"━━━━━━━━━━━━━━\n▶️ <b>{act}</b>\n━━━━━━━━━━━━━━\n"
+          f"📊 MACD: <code>{m[-1]:.2f}</code> · Signal: <code>{sg[-1]:.2f}</code> · Hist: <code>{h[-1]:+.2f}</code>\n"
+          f"〰️ MACD {zero} zero line"
+          + (" · <i>early reversal (crossed on the other side of zero)</i>" if strong else "") + "\n"
+          f"📈 EMA {X_FAST} {'above' if ef > es else 'below'} EMA {X_SLOW} {'✅' if ema_ok else '⚠️'}\n"
+          f"🟡 EMA 200: <code>{e200v:.2f}</code> · price {'ABOVE ⬆️' if px > e200v else 'BELOW ⬇️'}"
+          f" ({(px - e200v) / e200v * 100:+.2f}%)\n"
+          f"💰 Price: <code>{px:.2f}</code>\n"
+          f"━━━━━━━━━━━━━━\n🕒 <b>Session:</b> {sess}\n"
+          + (f"🕰 Crossed at: {t_txt} (Dubai) · <i>candle still open, can change before close</i>"
+             if live else f"🕰 Candle closed: {t_txt} (Dubai)"))
+    if late:
+        hd += "\n⏰ <i>Late alert: candle closed during bot restart</i>"
+    ch = x_chart(c, f"{sym} · {label} · MACD {word} CROSS" + (" · LIVE" if live else ""), (),
+                 (act, "#0ecb81" if up else "#e5484d"))
+    send(f"{'🟢' if up else '🔴'} MACD {word} CROSS {sym} ({label}){' LIVE' if live else ''}: "
+         f"MACD crossed {'above' if up else 'below'} signal at {px:.2f} · MACD {zero.lower()} zero\n"
+         f"EMA 9/50: {'agrees' if ema_ok else 'not confirmed'} · Session: {sess}", wa=True,
+         tg={"html": hd + FOOT, "chart": ch})
+    bump(st, f"{sym} {label} MACD", "signals")
+
+def live_m(st, sym, tf, sec, c, lv):
+    if not MACD_ALERTS or not lv or len(c) < MACD_SLOW + MACD_SIG + 5:
+        return
+    cc = c + [lv]
+    up, dn, *_ = m_cross([x["c"] for x in cc])
+    if not (up or dn):
+        return
+    sent = st.setdefault("mlive", {})
+    key = f"{sym}|{tf}"
+    side = "BUY" if up else "SELL"
+    if sent.get(key) == [lv["t"], side]:
+        return
+    sent[key] = [lv["t"], side]
+    m_alert(st, sym, tf, sec, cc, up, live=True)
+
+def process_m(st, sym, tf, sec, c, late=False):
+    if not MACD_ALERTS or len(c) < MACD_SLOW + MACD_SIG + 5:
+        return
+    up, dn, m, sg, _ = m_cross([x["c"] for x in c])
+    key = f"{sym}|{tf}"
+    pend = st.setdefault("mlive", {}).get(key)
+    label = tfl(tf)
+    if pend and pend[0] == c[-1]["t"]:
+        ok = (pend[1] == "BUY" and up) or (pend[1] == "SELL" and dn)
+        if not ok:
+            w = "bullish" if pend[1] == "BUY" else "bearish"
+            send(f"❌ MACD CROSS CANCELLED {sym} ({label}): candle closed without the {w} cross",
+                 tg={"html": (f"❌ <b>MACD CROSS CANCELLED · {sym}</b>  <i>({label})</i>\n━━━━━━━━━━━━━━\n"
+                              f"The live {w} MACD cross did not hold - candle closed with MACD "
+                              f"{'above' if m[-1] > sg[-1] else 'below'} signal.\n"
+                              f"▶️ <b>IGNORE THE EARLIER MACD ALERT</b>" + FOOT)})
+        return
+    if up or dn:
+        m_alert(st, sym, tf, sec, c, up, live=False, late=late)
+
 def x_status():
     lines = [f"<b>📊 EMA {X_FAST}/{X_SLOW} Status</b> (5m · 15m · 1H)"]
     for sym in SYMBOLS:
@@ -2512,6 +2596,8 @@ def x_status():
                 gap = (ef[-1] - es[-1]) / es[-1] * 100
                 e2 = ema(cl, 200)[-1]
                 txt += f" · gap {gap:+.2f}% · price {'above' if cl[-1] > e2 else 'below'} EMA 200"
+                mm, ms, _ = macd(cl, MACD_FAST, MACD_SLOW, MACD_SIG)
+                txt += f" · MACD {'🟢 above' if mm[-1] > ms[-1] else '🔴 below'} signal"
                 lines.append(txt)
             except Exception as ex:
                 lines.append(f"  {tfl(tf)}: error {html.escape(str(ex))}")
@@ -2620,8 +2706,8 @@ def main():
     except Exception as ex:
         stat = f"status error: {ex}"
     p = paper(st)
-    send(f"✅ Crypto bot is ONLINE · EMA {X_FAST}/{X_SLOW} crossover · 5m, 15m, 1H · 24 hours\nBTC · Gold · ETH",
-         tg={"html": (f"<b>✅ Shaushab Bot ONLINE · EMA {X_FAST}/{X_SLOW} Crossover</b>\n"
+    send(f"✅ Crypto bot is ONLINE · EMA {X_FAST}/{X_SLOW} + MACD crossover · 5m, 15m, 1H · 24 hours\nBTC · Gold · ETH",
+         tg={"html": (f"<b>✅ Shaushab Bot ONLINE · EMA {X_FAST}/{X_SLOW} + MACD Crossover</b>\n"
                       "5m · 15m · 1H · 24 hours · BTC · Gold · ETH\n"
                       "━━━━━━━━━━━━━━\n" + stat + "\n━━━━━━━━━━━━━━\n"
                       + html.escape(sessions_text())
@@ -2655,12 +2741,14 @@ def main():
                         new_idx = new_idx[-(CATCHUP[tf] + 1):]
                         for i in new_idx:
                             process_x(st, sym, tf, sec, c[:i + 1], late=(i != len(c) - 1))
+                            process_m(st, sym, tf, sec, c[:i + 1], late=(i != len(c) - 1))
                         last[key] = c[-1]["t"]
                 except Exception as ex:
                     print(sym, tf, "error:", ex, flush=True)
                 try:
                     if c:
                         live_x(st, sym, tf, sec, c, lv)  # candle chalte hue cross
+                        live_m(st, sym, tf, sec, c, lv)  # MACD cross (live)
                 except Exception as ex:
                     print(sym, tf, "live error:", ex, flush=True)
         if time.time() - last_save > 60:
