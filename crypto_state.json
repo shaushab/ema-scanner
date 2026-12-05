@@ -3,7 +3,7 @@
  "day": "2026-12-05",
  "stats": {
   "XAUUSDT 5m MACD": {
-   "signals": 5,
+   "signals": 18,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -12,7 +12,7 @@
    "cancel": 0
   },
   "ETHUSDT 15m MACD": {
-   "signals": 1,
+   "signals": 2,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -21,7 +21,7 @@
    "cancel": 0
   },
   "BTCUSDT 5m MACD": {
-   "signals": 3,
+   "signals": 11,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -30,7 +30,7 @@
    "cancel": 0
   },
   "ETHUSDT 5m MACD": {
-   "signals": 3,
+   "signals": 14,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -39,7 +39,16 @@
    "cancel": 0
   },
   "BTCUSDT 15m MACD": {
-   "signals": 1,
+   "signals": 4,
+   "filled": 0,
+   "tp1": 0,
+   "tp2": 0,
+   "tp3": 0,
+   "sl": 0,
+   "cancel": 0
+  },
+  "XAUUSDT 5m": {
+   "signals": 7,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -81,17 +90,17 @@
   "New York|2026-12-04|close"
  ],
  "last": {
-  "BTCUSDT|15": 1796420700,
-  "BTCUSDT|5": 1796421600,
+  "BTCUSDT|15": 1796441400,
+  "BTCUSDT|5": 1796442300,
   "BTCUSDT|1": 1796117460,
-  "XAUUSDT|15": 1796420700,
-  "XAUUSDT|5": 1796421600,
+  "XAUUSDT|15": 1796441400,
+  "XAUUSDT|5": 1796442300,
   "XAUUSDT|1": 1796117460,
-  "ETHUSDT|15": 1796420700,
-  "BTCUSDT|60": 1796418000,
-  "XAUUSDT|60": 1796418000,
-  "ETHUSDT|5": 1796421600,
-  "ETHUSDT|60": 1796418000
+  "ETHUSDT|15": 1796441400,
+  "BTCUSDT|60": 1796436000,
+  "XAUUSDT|60": 1796436000,
+  "ETHUSDT|5": 1796442300,
+  "ETHUSDT|60": 1796436000
  },
  "choch_seen": {
   "BTCUSDT|5": 1796117100,
@@ -116,8 +125,8 @@
    "SELL"
   ],
   "XAUUSDT|5": [
-   1796391000,
-   "BUY"
+   1796430000,
+   "SELL"
   ],
   "BTCUSDT|15": [
    1796394600,
@@ -146,24 +155,24 @@
  },
  "mlive": {
   "XAUUSDT|5": [
-   1796421000,
-   "BUY"
+   1796442300,
+   "SELL"
   ],
   "BTCUSDT|15": [
-   1796421600,
+   1796436000,
    "BUY"
   ],
   "ETHUSDT|15": [
-   1796414400,
-   "SELL"
+   1796436900,
+   "BUY"
   ],
   "BTCUSDT|5": [
-   1796417100,
+   1796436300,
    "BUY"
   ],
   "ETHUSDT|5": [
-   1796418300,
-   "SELL"
+   1796436300,
+   "BUY"
   ],
   "XAUUSDT|15": [
    1796411700,
