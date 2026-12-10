@@ -1,35 +1,8 @@
 {
  "trades": [],
- "day": "2026-12-10",
+ "day": "2026-12-11",
  "stats": {
-  "XAUUSDT 15m MACD": {
-   "signals": 16,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "BTCUSDT 5m MACD": {
-   "signals": 30,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "XAUUSDT 5m": {
-   "signals": 10,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "XAUUSDT 1H MACD": {
+  "XAUUSDT 5m MACD": {
    "signals": 3,
    "filled": 0,
    "tp1": 0,
@@ -39,7 +12,7 @@
    "cancel": 0
   },
   "ETHUSDT 5m MACD": {
-   "signals": 40,
+   "signals": 1,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -47,7 +20,7 @@
    "sl": 0,
    "cancel": 0
   },
-  "XAUUSDT 15m": {
+  "BTCUSDT 5m MACD": {
    "signals": 6,
    "filled": 0,
    "tp1": 0,
@@ -57,7 +30,7 @@
    "cancel": 0
   },
   "ETHUSDT 5m": {
-   "signals": 18,
+   "signals": 1,
    "filled": 0,
    "tp1": 0,
    "tp2": 0,
@@ -66,87 +39,6 @@
    "cancel": 0
   },
   "ETHUSDT 15m MACD": {
-   "signals": 18,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "BTCUSDT 5m": {
-   "signals": 12,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "XAUUSDT 5m MACD": {
-   "signals": 26,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "BTCUSDT 15m MACD": {
-   "signals": 11,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "BTCUSDT 1H MACD": {
-   "signals": 2,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "ETHUSDT 1H MACD": {
-   "signals": 1,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "BTCUSDT 15m": {
-   "signals": 1,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "ETHUSDT 15m": {
-   "signals": 2,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "XAUUSDT 1H": {
-   "signals": 3,
-   "filled": 0,
-   "tp1": 0,
-   "tp2": 0,
-   "tp3": 0,
-   "sl": 0,
-   "cancel": 0
-  },
-  "BTCUSDT 1H": {
    "signals": 1,
    "filled": 0,
    "tp1": 0,
@@ -166,8 +58,6 @@
   }
  },
  "sess_sent": [
-  "London|2026-12-03|close",
-  "New York|2026-12-03|close",
   "Tokyo|2026-12-04|open",
   "London|2026-12-04|open",
   "Tokyo|2026-12-04|close",
@@ -195,20 +85,22 @@
   "Tokyo|2026-12-10|open",
   "London|2026-12-10|open",
   "Tokyo|2026-12-10|close",
-  "New York|2026-12-10|open"
+  "New York|2026-12-10|open",
+  "London|2026-12-10|close",
+  "New York|2026-12-10|close"
  ],
  "last": {
-  "BTCUSDT|15": 1796918400,
-  "BTCUSDT|5": 1796919000,
+  "BTCUSDT|15": 1796939100,
+  "BTCUSDT|5": 1796939700,
   "BTCUSDT|1": 1796117460,
-  "XAUUSDT|15": 1796918400,
-  "XAUUSDT|5": 1796919000,
+  "XAUUSDT|15": 1796939100,
+  "XAUUSDT|5": 1796939700,
   "XAUUSDT|1": 1796117460,
-  "ETHUSDT|15": 1796918400,
-  "BTCUSDT|60": 1796914800,
-  "XAUUSDT|60": 1796914800,
-  "ETHUSDT|5": 1796919000,
-  "ETHUSDT|60": 1796914800
+  "ETHUSDT|15": 1796939100,
+  "BTCUSDT|60": 1796936400,
+  "XAUUSDT|60": 1796936400,
+  "ETHUSDT|5": 1796939700,
+  "ETHUSDT|60": 1796936400
  },
  "choch_seen": {
   "BTCUSDT|5": 1796117100,
@@ -225,8 +117,8 @@
  },
  "xlive": {
   "ETHUSDT|5": [
-   1796914500,
-   "BUY"
+   1796936100,
+   "SELL"
   ],
   "BTCUSDT|5": [
    1796914500,
@@ -241,7 +133,7 @@
    "SELL"
   ],
   "ETHUSDT|60": [
-   1796918400,
+   1796936400,
    "SELL"
   ],
   "BTCUSDT|60": [
@@ -263,24 +155,24 @@
  },
  "mlive": {
   "XAUUSDT|5": [
-   1796918700,
+   1796940000,
    "BUY"
   ],
   "BTCUSDT|15": [
-   1796914800,
+   1796929200,
    "SELL"
   ],
   "ETHUSDT|15": [
-   1796913900,
+   1796935500,
    "SELL"
   ],
   "BTCUSDT|5": [
-   1796913300,
+   1796939700,
    "BUY"
   ],
   "ETHUSDT|5": [
-   1796917500,
-   "BUY"
+   1796934600,
+   "SELL"
   ],
   "XAUUSDT|15": [
    1796913000,
